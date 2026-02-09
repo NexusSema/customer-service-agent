@@ -178,6 +178,22 @@ def test_openapi_docs_accessible():
     assert "text/html" in response.headers.get("content-type", "")
 
 
+def test_security_headers_present():
+    """Test that security headers are present in responses."""
+    response = client.get("/health")
+
+    assert response.status_code == 200
+
+    # Check security headers
+    assert "X-Content-Type-Options" in response.headers
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "X-Frame-Options" in response.headers
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert "X-XSS-Protection" in response.headers
+    assert "Strict-Transport-Security" in response.headers
+    assert "Content-Security-Policy" in response.headers
+
+
 def test_streaming_endpoint(mock_similarity_search):
     """Test POST /api/v1/query/stream returns SSE stream."""
     request_data = {

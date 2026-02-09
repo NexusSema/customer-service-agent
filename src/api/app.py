@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.kb_routes import kb_router
 from src.api.routes import router
+from src.api.security import SecurityHeadersMiddleware
 from src.storage.checkpointer import close_connections, get_checkpointer, start_cleanup_task
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Add security headers middleware
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Include API routers
 app.include_router(router)
