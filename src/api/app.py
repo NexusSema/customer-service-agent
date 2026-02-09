@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.api.kb_routes import kb_router
 from src.api.routes import router
 from src.storage.checkpointer import close_connections, get_checkpointer, start_cleanup_task
 
@@ -60,5 +61,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include API router
+# Include API routers
 app.include_router(router)
+app.include_router(kb_router)

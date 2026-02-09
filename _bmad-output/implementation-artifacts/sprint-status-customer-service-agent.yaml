@@ -49,11 +49,11 @@ development_status:
   epic-1-retrospective: optional
 
   # Epic 2: Knowledge Retrieval & RAG Pipeline
-  epic-2: in-progress
+  epic-2: done
   2-1-implement-vector-similarity-search: done
   2-2-implement-document-ingestion-pipeline: done
   2-3-implement-rag-grounded-response-generation: done
-  2-4-implement-knowledge-base-crud-operations: backlog
+  2-4-implement-knowledge-base-crud-operations: done
   epic-2-retrospective: optional
 
   # Epic 3: Customer Context & Personalization
