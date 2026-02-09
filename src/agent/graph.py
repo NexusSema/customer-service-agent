@@ -13,28 +13,43 @@ from src.agent.nodes.pii_tokenizer import tokenize_pii
 from src.agent.nodes.rag_retriever import retrieve_documents
 from src.agent.nodes.response_generator import generate_response
 from src.agent.state import CustomerServiceState
-from src.config.settings import get_settings
+from src.config.escalation_config import get_escalation_config
 
 if TYPE_CHECKING:
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 
 def route_after_confidence(state: CustomerServiceState) -> str:
-    """Route based on confidence score.
+    """Route based on escalation rules and confidence score.
+
+    Uses configurable escalation triggers including:
+    - Confidence threshold
+    - Auto-escalate intents (complaints, legal issues)
+    - Escalation keywords (fraud, lawsuit, etc.)
+    - VIP customer segments
 
     Args:
         state: Current agent state with confidence score
 
     Returns:
-        Next node name: END if confidence >= threshold, "escalate" if below threshold
+        Next node name: END if no escalation needed, "escalate" if triggered
     """
-    settings = get_settings()
-    threshold = settings.confidence_threshold
+    escalation_config = get_escalation_config()
 
-    if state["confidence"] >= threshold:
-        return END
-    else:
+    # Check all escalation rules
+    should_escalate, reason = escalation_config.should_escalate(
+        confidence=state["confidence"],
+        intent=state.get("intent", ""),
+        query=state["query"],
+        customer_context=state.get("customer_context", {}),
+    )
+
+    if should_escalate:
+        # Store escalation reason in state for escalation handler
+        state["escalation_reason"] = reason
         return "escalate"
+    else:
+        return END
 
 
 def build_graph(checkpointer: "AsyncPostgresSaver | None" = None) -> Any:
