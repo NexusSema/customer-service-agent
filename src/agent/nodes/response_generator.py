@@ -21,6 +21,7 @@ async def generate_response(state: CustomerServiceState) -> CustomerServiceState
         query = state["query"]
         customer_id = state["customer_id"]
         retrieved_documents = state.get("retrieved_documents", [])
+        customer_context = state.get("customer_context", {})
 
         # Check if we have retrieved documents
         if not retrieved_documents:
@@ -38,12 +39,13 @@ async def generate_response(state: CustomerServiceState) -> CustomerServiceState
         # Get LLM instance
         llm = get_llm()
 
-        # Generate response using Claude with retrieved context
+        # Generate response using Claude with retrieved context and customer context
         result = await llm.generate_response(
             query=query,
             retrieved_documents=retrieved_documents,
             customer_id=customer_id,
             conversation_history=None,  # TODO: Add conversation history support in Story 3.3
+            customer_context=customer_context,
         )
 
         response = result["response"]

@@ -39,8 +39,22 @@ def mock_llm_response():
     return _mock_llm
 
 
+@pytest.fixture
+def mock_crm_client():
+    """Fixture for mocking CRM client."""
+    mock_context = {
+        "profile": {"name": "Test Customer", "segment": "Premium"},
+        "products": [{"name": "Savings Account", "type": "savings"}],
+        "interactions": [],
+        "cached": False,
+    }
+    mock_client = MagicMock()
+    mock_client.get_customer_context = AsyncMock(return_value=mock_context)
+    return mock_client
+
+
 @pytest.mark.asyncio
-async def test_graph_execution_basic(mock_llm_response):
+async def test_graph_execution_basic(mock_llm_response, mock_crm_client):
     """Test basic graph execution with mock input."""
     # Mock similarity search to return mock documents
     mock_docs = [
@@ -77,6 +91,7 @@ async def test_graph_execution_basic(mock_llm_response):
         patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
         patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response()),
         patch("src.agent.nodes.intent_classifier.get_llm", return_value=mock_llm_response()),
+        patch("src.agent.nodes.customer_context.get_crm_client", return_value=mock_crm_client),
     ):
         # Invoke graph
         result = await customer_service_graph.ainvoke(initial_state)
@@ -88,10 +103,11 @@ async def test_graph_execution_basic(mock_llm_response):
         assert "retrieved documents" in result["response"].lower()
         assert len(result["sources"]) > 0
         assert result["confidence"] > 0
+        assert "profile" in result["customer_context"]
 
 
 @pytest.mark.asyncio
-async def test_graph_high_confidence_no_escalation(mock_llm_response):
+async def test_graph_high_confidence_no_escalation(mock_llm_response, mock_crm_client):
     """Test that high confidence (0.92 from mock) does not escalate."""
     # Mock similarity search to return high-relevance documents
     mock_docs = [
@@ -127,6 +143,7 @@ async def test_graph_high_confidence_no_escalation(mock_llm_response):
         patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
         patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response(0.92)),
         patch("src.agent.nodes.intent_classifier.get_llm", return_value=mock_llm_response(0.92)),
+        patch("src.agent.nodes.customer_context.get_crm_client", return_value=mock_crm_client),
     ):
         result = await customer_service_graph.ainvoke(initial_state)
 
@@ -136,7 +153,7 @@ async def test_graph_high_confidence_no_escalation(mock_llm_response):
 
 
 @pytest.mark.asyncio
-async def test_graph_low_confidence_escalation(mock_llm_response):
+async def test_graph_low_confidence_escalation(mock_llm_response, mock_crm_client):
     """Test that low confidence triggers escalation."""
     # Mock similarity search to return low-relevance documents
     mock_docs = [
@@ -172,6 +189,7 @@ async def test_graph_low_confidence_escalation(mock_llm_response):
         patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
         patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response(0.60)),
         patch("src.agent.nodes.intent_classifier.get_llm", return_value=mock_llm_response(0.60)),
+        patch("src.agent.nodes.customer_context.get_crm_client", return_value=mock_crm_client),
     ):
         result = await customer_service_graph.ainvoke(initial_state)
 

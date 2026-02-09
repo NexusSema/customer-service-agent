@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 from langgraph.graph import END, StateGraph
 
 from src.agent.nodes.confidence_evaluator import evaluate_confidence
+from src.agent.nodes.customer_context import fetch_customer_context
 from src.agent.nodes.escalation_handler import escalate
 from src.agent.nodes.intent_classifier import classify_intent
 from src.agent.nodes.rag_retriever import retrieve_documents
@@ -48,13 +49,15 @@ def build_graph(checkpointer: "AsyncPostgresSaver | None" = None) -> Any:
 
     # Add nodes
     graph.add_node("classify_intent", classify_intent)
+    graph.add_node("fetch_customer_context", fetch_customer_context)
     graph.add_node("retrieve_documents", retrieve_documents)
     graph.add_node("generate_response", generate_response)
     graph.add_node("evaluate_confidence", evaluate_confidence)
     graph.add_node("escalate", escalate)
 
     # Add linear flow edges
-    graph.add_edge("classify_intent", "retrieve_documents")
+    graph.add_edge("classify_intent", "fetch_customer_context")
+    graph.add_edge("fetch_customer_context", "retrieve_documents")
     graph.add_edge("retrieve_documents", "generate_response")
     graph.add_edge("generate_response", "evaluate_confidence")
 

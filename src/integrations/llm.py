@@ -28,6 +28,7 @@ class ClaudeLLM:
         retrieved_documents: list[dict[str, Any]],
         customer_id: str,
         conversation_history: list[dict[str, str]] | None = None,
+        customer_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Generate response using Claude with retrieved documents as context.
 
@@ -36,6 +37,7 @@ class ClaudeLLM:
             retrieved_documents: Retrieved documents from RAG
             customer_id: Customer identifier
             conversation_history: Optional conversation history
+            customer_context: Optional customer context from CRM for personalization
 
         Returns:
             Dict with response text and extracted citations
@@ -47,8 +49,8 @@ class ClaudeLLM:
             # Build context from retrieved documents
             context = self._build_context(retrieved_documents)
 
-            # Build prompt
-            prompt = self._build_prompt(query, context, customer_id, conversation_history)
+            # Build prompt with customer context
+            prompt = self._build_prompt(query, context, customer_id, conversation_history, customer_context)
 
             # Call Claude API
             response_text = await self._call_claude(prompt)
@@ -95,6 +97,7 @@ class ClaudeLLM:
         context: str,
         customer_id: str,
         conversation_history: list[dict[str, str]] | None = None,
+        customer_context: dict[str, Any] | None = None,
     ) -> str:
         """Build prompt for Claude.
 
@@ -103,10 +106,32 @@ class ClaudeLLM:
             context: Retrieved document context
             customer_id: Customer identifier
             conversation_history: Optional conversation history
+            customer_context: Optional customer context for personalization
 
         Returns:
             Formatted prompt string
         """
+        # Build customer context section if available
+        customer_info = ""
+        if customer_context and not customer_context.get("degraded_mode"):
+            profile = customer_context.get("profile", {})
+            products = customer_context.get("products", [])
+
+            if profile or products:
+                customer_info = "\n\nCustomer Information:\n"
+                if profile:
+                    name = profile.get("name", "")
+                    segment = profile.get("segment", "")
+                    if name:
+                        customer_info += f"- Name: {name}\n"
+                    if segment:
+                        customer_info += f"- Segment: {segment}\n"
+
+                if products:
+                    customer_info += f"- Products: {', '.join([p.get('name', '') for p in products if p.get('name')])}\n"
+
+                customer_info += "\nUse this information to personalize your response. Reference the customer's specific products when relevant.\n"
+
         system_prompt = f"""You are a helpful banking customer service agent.
 Your role is to answer customer questions accurately using the provided knowledge base documents.
 
@@ -116,7 +141,7 @@ Rules:
 3. If multiple documents are relevant, cite all of them.
 4. If the documents don't contain enough information to answer the question, say so clearly.
 5. Be concise, professional, and helpful.
-6. Customer ID: {customer_id}
+6. Customer ID: {customer_id}{customer_info}
 
 Retrieved Documents:
 {context}

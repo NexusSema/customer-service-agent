@@ -58,8 +58,8 @@ development_status:
 
   # Epic 3: Customer Context & Personalization
   epic-3: in-progress
-  3-1-implement-intent-classification: in-progress
-  3-2-implement-crm-integration-for-customer-context: backlog
+  3-1-implement-intent-classification: done
+  3-2-implement-crm-integration-for-customer-context: in-progress
   3-3-implement-multi-turn-conversation-support: backlog
   epic-3-retrospective: optional
 
