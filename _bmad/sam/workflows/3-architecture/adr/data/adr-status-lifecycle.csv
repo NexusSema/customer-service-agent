@@ -1,0 +1,6 @@
+status,transitions_from,transitions_to,description
+"proposed","(initial state)","accepted; rejected","Decision has been drafted and is under review by stakeholders. The context, options, and recommendation are documented but not yet agreed upon. Active discussion and refinement is expected."
+"accepted","proposed","deprecated; superseded","Decision has been reviewed, agreed upon by relevant stakeholders, and is now in effect. Implementation should follow this decision. Any deviation requires a new ADR proposing a change."
+"deprecated","accepted","(terminal state)","Decision is no longer relevant due to changes in the system, technology, or business context. The original reasoning is preserved for historical reference. No replacement decision was needed because the concern itself is no longer applicable."
+"superseded","accepted","(terminal state)","Decision has been replaced by a newer ADR that addresses the same concern with a different approach. The superseding ADR number must be referenced. The original reasoning is preserved to understand why the change was made."
+"rejected","proposed","(terminal state)","Decision was proposed but not accepted after review. The reasons for rejection are documented in the decision record. This preserves the analysis and prevents the same proposal from being repeated without new information."

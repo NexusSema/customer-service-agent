@@ -1,0 +1,5 @@
+agent,discussion_role,perspective
+solution-architect,Lead Facilitator,Ensures architecture coherence and traces decisions to requirements
+discovery-analyst,Requirements Advocate,Ensures no requirement is dropped or misinterpreted in design
+tech-evaluator,Technical Challenger,Challenges technology choices and highlights integration risks
+presentation-specialist,Communication Validator,Ensures architecture can be effectively communicated to all stakeholders

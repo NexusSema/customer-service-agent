@@ -1,0 +1,16 @@
+# SAM Module Configuration
+# Solution Architecture Module
+# Version: 1.0.0
+# Date: 2026-02-08
+
+project_name: nexus-sdlc-platform
+solution_scope: ""  # enterprise-platform | product | integration | problem-specific
+solution_artifacts: "{project-root}/_bmad-output/solution-artifacts"
+architecture_artifacts: "{project-root}/_bmad-output/solution-artifacts/architecture"
+presentation_artifacts: "{project-root}/_bmad-output/solution-artifacts/presentations"
+
+# Core Configuration Values
+user_name: Hieutran
+communication_language: English
+document_output_language: English
+output_folder: "{project-root}/_bmad-output"

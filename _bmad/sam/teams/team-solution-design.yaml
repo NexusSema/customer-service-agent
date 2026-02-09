@@ -1,0 +1,11 @@
+# <!-- Powered by BMAD-CORE™ -->
+bundle:
+  name: Solution Architecture Team
+  icon: "\U0001F3DB\uFE0F"
+  description: Team for complete solution architecture design from discovery through presentation.
+agents:
+  - solution-architect
+  - discovery-analyst
+  - tech-evaluator
+  - presentation-specialist
+party: "./default-party.csv"
