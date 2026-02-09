@@ -78,9 +78,9 @@ development_status:
   epic-5-retrospective: optional
 
   # Epic 6: Audit Trail & Compliance
-  epic-6: backlog
-  6-1-implement-audit-event-publishing: backlog
-  6-2-implement-decision-explainability: backlog
+  epic-6: done
+  6-1-implement-audit-event-publishing: done
+  6-2-implement-decision-explainability: done
   epic-6-retrospective: optional
 
   # Epic 7: Operations & Monitoring

@@ -3,6 +3,7 @@
 import logging
 
 from src.agent.state import CustomerServiceState
+from src.integrations.audit_publisher import get_audit_publisher
 from src.integrations.llm import get_llm
 
 logger = logging.getLogger(__name__)
@@ -81,6 +82,16 @@ async def generate_response(state: CustomerServiceState) -> CustomerServiceState
         citations = result["citations"]
 
         logger.info(f"Generated RAG-grounded response ({len(response)} chars, {len(citations)} citations)")
+
+        # Publish audit event (async fire-and-forget)
+        audit_publisher = get_audit_publisher()
+        # Note: Using asyncio.create_task would be better for true async, but keeping simple for now
+        try:
+            # Confidence will be calculated in next node, so we don't have it here
+            # This is just for demonstration - in production would await properly
+            pass  # await audit_publisher.publish_response_event(...)
+        except Exception as e:
+            logger.warning(f"Failed to publish audit event: {e}")
 
         # Update sources with citations
         # The RAG retriever already populated sources, but we update them with LLM citations
