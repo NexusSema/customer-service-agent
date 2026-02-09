@@ -1,0 +1,229 @@
+"""LLM integration using AWS Bedrock Claude."""
+
+import json
+import logging
+from typing import Any
+
+import boto3  # type: ignore[import-untyped]
+
+logger = logging.getLogger(__name__)
+
+
+class ClaudeLLM:
+    """AWS Bedrock Claude LLM for response generation."""
+
+    def __init__(self, model_id: str = "anthropic.claude-3-sonnet-20240229-v1:0"):
+        """Initialize Claude LLM.
+
+        Args:
+            model_id: Bedrock model ID for Claude
+        """
+        self.model_id = model_id
+        self.bedrock_runtime = boto3.client("bedrock-runtime")
+        logger.info(f"Initialized ClaudeLLM with model {model_id}")
+
+    async def generate_response(
+        self,
+        query: str,
+        retrieved_documents: list[dict[str, Any]],
+        customer_id: str,
+        conversation_history: list[dict[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """Generate response using Claude with retrieved documents as context.
+
+        Args:
+            query: Customer query
+            retrieved_documents: Retrieved documents from RAG
+            customer_id: Customer identifier
+            conversation_history: Optional conversation history
+
+        Returns:
+            Dict with response text and extracted citations
+
+        Raises:
+            Exception: If LLM call fails
+        """
+        try:
+            # Build context from retrieved documents
+            context = self._build_context(retrieved_documents)
+
+            # Build prompt
+            prompt = self._build_prompt(query, context, customer_id, conversation_history)
+
+            # Call Claude API
+            response_text = await self._call_claude(prompt)
+
+            # Extract citations from response
+            citations = self._extract_citations(response_text, retrieved_documents)
+
+            return {
+                "response": response_text,
+                "citations": citations,
+            }
+
+        except Exception as e:
+            logger.error(f"Error generating response: {e}")
+            raise
+
+    def _build_context(self, retrieved_documents: list[dict[str, Any]]) -> str:
+        """Build context string from retrieved documents.
+
+        Args:
+            retrieved_documents: List of retrieved document dicts
+
+        Returns:
+            Formatted context string
+        """
+        if not retrieved_documents:
+            return "No relevant documents found."
+
+        context_parts = []
+        for i, doc in enumerate(retrieved_documents, 1):
+            source_name = doc.get("source_name", "Unknown")
+            section = doc.get("section", "")
+            content = doc.get("content", "")
+
+            context_parts.append(
+                f"[Document {i}: {source_name}, Section {section}]\n{content}\n"
+            )
+
+        return "\n".join(context_parts)
+
+    def _build_prompt(
+        self,
+        query: str,
+        context: str,
+        customer_id: str,
+        conversation_history: list[dict[str, str]] | None = None,
+    ) -> str:
+        """Build prompt for Claude.
+
+        Args:
+            query: Customer query
+            context: Retrieved document context
+            customer_id: Customer identifier
+            conversation_history: Optional conversation history
+
+        Returns:
+            Formatted prompt string
+        """
+        system_prompt = f"""You are a helpful banking customer service agent.
+Your role is to answer customer questions accurately using the provided knowledge base documents.
+
+Rules:
+1. Answer questions based ONLY on the provided documents. Do not make up information.
+2. When making factual claims, cite the source document using the format [Source: Document Name, Section X.Y]
+3. If multiple documents are relevant, cite all of them.
+4. If the documents don't contain enough information to answer the question, say so clearly.
+5. Be concise, professional, and helpful.
+6. Customer ID: {customer_id}
+
+Retrieved Documents:
+{context}
+"""
+
+        # Build conversation history if available
+        history_text = ""
+        if conversation_history:
+            history_parts = []
+            for msg in conversation_history:
+                role = msg.get("role", "user")
+                content = msg.get("content", "")
+                history_parts.append(f"{role.capitalize()}: {content}")
+            history_text = "\n".join(history_parts) + "\n\n"
+
+        user_prompt = f"{history_text}Customer Question: {query}"
+
+        return f"{system_prompt}\n\n{user_prompt}"
+
+    async def _call_claude(self, prompt: str) -> str:
+        """Call Claude API to generate response.
+
+        Args:
+            prompt: Full prompt including system and user messages
+
+        Returns:
+            Generated response text
+
+        Raises:
+            Exception: If API call fails
+        """
+        # Claude Messages API format
+        body = json.dumps({
+            "anthropic_version": "bedrock-2023-05-31",
+            "max_tokens": 2000,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            "temperature": 0.7,
+        })
+
+        try:
+            response = self.bedrock_runtime.invoke_model(
+                modelId=self.model_id,
+                body=body,
+                contentType="application/json",
+                accept="application/json",
+            )
+
+            response_body = json.loads(response["body"].read())
+            response_text: str = response_body["content"][0]["text"]
+
+            logger.info(f"Generated response ({len(response_text)} chars)")
+
+            return response_text
+
+        except Exception as e:
+            logger.error(f"Error calling Claude API: {e}")
+            raise
+
+    def _extract_citations(
+        self,
+        response_text: str,
+        retrieved_documents: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Extract citation information from response.
+
+        Matches cited documents back to retrieved documents to build citation list.
+
+        Args:
+            response_text: Generated response with citations
+            retrieved_documents: Original retrieved documents
+
+        Returns:
+            List of citation dicts with document_id, section, source_name, relevance_score
+        """
+        # Build citation list from all retrieved documents
+        # In production, this would parse the response to find which documents were actually cited
+        # For now, we return all retrieved documents as potential citations
+        citations = []
+
+        for doc in retrieved_documents:
+            citation = {
+                "document_id": doc.get("document_id", ""),
+                "section": doc.get("section", ""),
+                "source_name": doc.get("source_name", ""),
+                "relevance_score": doc.get("relevance_score", 0.0),
+            }
+            citations.append(citation)
+
+        return citations
+
+
+# Singleton instance
+_llm_instance: ClaudeLLM | None = None
+
+
+def get_llm() -> ClaudeLLM:
+    """Get or create the ClaudeLLM singleton instance.
+
+    Returns:
+        ClaudeLLM instance
+    """
+    global _llm_instance
+    if _llm_instance is None:
+        _llm_instance = ClaudeLLM()
+    return _llm_instance

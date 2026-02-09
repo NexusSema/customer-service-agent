@@ -1,7 +1,7 @@
 """Tests for FastAPI routes."""
 
 import os
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +20,7 @@ client = TestClient(app)
 
 @pytest.fixture
 def mock_similarity_search():
-    """Mock similarity search to return test documents."""
+    """Mock similarity search and LLM to return test documents and responses."""
     mock_docs = [
         DocumentResult(
             id="doc-001",
@@ -33,7 +33,27 @@ def mock_similarity_search():
             document_type="catalog",
         )
     ]
-    with patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs):
+
+    # Mock LLM response
+    mock_llm_result = {
+        "response": "Here is the answer based on the retrieved documents.",
+        "citations": [
+            {
+                "document_id": "doc-001",
+                "section": "Section 1",
+                "source_name": "Product Catalog",
+                "relevance_score": 0.92,
+            }
+        ],
+    }
+
+    mock_llm = MagicMock()
+    mock_llm.generate_response = AsyncMock(return_value=mock_llm_result)
+
+    with (
+        patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
+        patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm),
+    ):
         yield
 
 

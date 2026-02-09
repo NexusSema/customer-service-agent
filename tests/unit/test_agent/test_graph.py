@@ -1,7 +1,7 @@
 """Tests for LangGraph StateGraph execution."""
 
 import os
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -16,8 +16,29 @@ from src.agent.state import CustomerServiceState
 from src.storage.vector_store import DocumentResult
 
 
+@pytest.fixture
+def mock_llm_response():
+    """Fixture for mocking LLM responses."""
+    def _mock_llm(similarity=0.92):
+        mock_result = {
+            "response": "Based on the retrieved documents, here is the answer.",
+            "citations": [
+                {
+                    "document_id": "doc-001",
+                    "section": "Section 1",
+                    "source_name": "Product Catalog",
+                    "relevance_score": similarity,
+                }
+            ],
+        }
+        mock_llm = MagicMock()
+        mock_llm.generate_response = AsyncMock(return_value=mock_result)
+        return mock_llm
+    return _mock_llm
+
+
 @pytest.mark.asyncio
-async def test_graph_execution_basic():
+async def test_graph_execution_basic(mock_llm_response):
     """Test basic graph execution with mock input."""
     # Mock similarity search to return mock documents
     mock_docs = [
@@ -50,7 +71,10 @@ async def test_graph_execution_basic():
         "audit_entry": {},
     }
 
-    with patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs):
+    with (
+        patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
+        patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response()),
+    ):
         # Invoke graph
         result = await customer_service_graph.ainvoke(initial_state)
 
@@ -58,13 +82,13 @@ async def test_graph_execution_basic():
         assert result["intent"] == "product_inquiry"
         assert len(result["retrieved_documents"]) > 0
         assert result["response"] != ""
-        assert "placeholder" in result["response"].lower()
+        assert "retrieved documents" in result["response"].lower()
         assert len(result["sources"]) > 0
         assert result["confidence"] > 0
 
 
 @pytest.mark.asyncio
-async def test_graph_high_confidence_no_escalation():
+async def test_graph_high_confidence_no_escalation(mock_llm_response):
     """Test that high confidence (0.92 from mock) does not escalate."""
     # Mock similarity search to return high-relevance documents
     mock_docs = [
@@ -96,7 +120,10 @@ async def test_graph_high_confidence_no_escalation():
         "audit_entry": {},
     }
 
-    with patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs):
+    with (
+        patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
+        patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response(0.92)),
+    ):
         result = await customer_service_graph.ainvoke(initial_state)
 
         # High confidence (0.92 from mock relevance) should not escalate
@@ -105,7 +132,7 @@ async def test_graph_high_confidence_no_escalation():
 
 
 @pytest.mark.asyncio
-async def test_graph_low_confidence_escalation():
+async def test_graph_low_confidence_escalation(mock_llm_response):
     """Test that low confidence triggers escalation."""
     # Mock similarity search to return low-relevance documents
     mock_docs = [
@@ -137,7 +164,10 @@ async def test_graph_low_confidence_escalation():
         "audit_entry": {},
     }
 
-    with patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs):
+    with (
+        patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
+        patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response(0.60)),
+    ):
         result = await customer_service_graph.ainvoke(initial_state)
 
         # Low confidence (0.60) should trigger escalation
