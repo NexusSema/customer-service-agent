@@ -51,7 +51,7 @@ development_status:
   # Epic 2: Knowledge Retrieval & RAG Pipeline
   epic-2: in-progress
   2-1-implement-vector-similarity-search: done
-  2-2-implement-document-ingestion-pipeline: backlog
+  2-2-implement-document-ingestion-pipeline: done
   2-3-implement-rag-grounded-response-generation: backlog
   2-4-implement-knowledge-base-crud-operations: backlog
   epic-2-retrospective: optional
