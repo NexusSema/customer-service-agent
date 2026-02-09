@@ -44,7 +44,7 @@ development_status:
   epic-1: in-progress
   1-1-initialize-project-structure-and-dependencies: done
   1-2-implement-langgraph-stategraph-skeleton: done
-  1-3-implement-fastapi-http-layer: backlog
+  1-3-implement-fastapi-http-layer: done
   1-4-implement-conversation-state-persistence: backlog
   epic-1-retrospective: optional
 
