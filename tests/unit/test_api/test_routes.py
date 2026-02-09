@@ -1,20 +1,43 @@
 """Tests for FastAPI routes."""
 
 import os
+from unittest.mock import AsyncMock, patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 # Set required env vars before importing app
 os.environ["CS_AGENT_CRM_BASE_URL"] = "http://test.example.com"
 os.environ["CS_AGENT_KAFKA_BOOTSTRAP_SERVERS"] = "localhost:9092"
 os.environ["CS_AGENT_DATABASE_URL"] = "postgresql://test:test@localhost/test"
+os.environ["AWS_DEFAULT_REGION"] = "us-east-1"
 
 from src.api.app import app
+from src.storage.vector_store import DocumentResult
 
 client = TestClient(app)
 
 
-def test_query_endpoint_valid_request():
+@pytest.fixture
+def mock_similarity_search():
+    """Mock similarity search to return test documents."""
+    mock_docs = [
+        DocumentResult(
+            id="doc-001",
+            content="Banking product information",
+            similarity=0.92,
+            metadata={},
+            source_document="Product Catalog",
+            section="Section 1",
+            division="retail",
+            document_type="catalog",
+        )
+    ]
+    with patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs):
+        yield
+
+
+def test_query_endpoint_valid_request(mock_similarity_search):
     """Test POST /api/v1/query with valid request returns 200 and proper response."""
     request_data = {
         "customer_id": "cust-123",
@@ -80,7 +103,7 @@ def test_query_endpoint_invalid_request_missing_field():
     assert "detail" in data
 
 
-def test_query_endpoint_with_conversation_id():
+def test_query_endpoint_with_conversation_id(mock_similarity_search):
     """Test POST /api/v1/query with conversation_id preserves it."""
     request_data = {
         "customer_id": "cust-123",
@@ -122,7 +145,7 @@ def test_openapi_docs_accessible():
     assert "text/html" in response.headers.get("content-type", "")
 
 
-def test_streaming_endpoint():
+def test_streaming_endpoint(mock_similarity_search):
     """Test POST /api/v1/query/stream returns SSE stream."""
     request_data = {
         "customer_id": "cust-123",
