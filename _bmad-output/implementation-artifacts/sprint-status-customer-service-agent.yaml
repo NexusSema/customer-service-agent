@@ -57,15 +57,15 @@ development_status:
   epic-2-retrospective: optional
 
   # Epic 3: Customer Context & Personalization
-  epic-3: in-progress
+  epic-3: done
   3-1-implement-intent-classification: done
   3-2-implement-crm-integration-for-customer-context: done
-  3-3-implement-multi-turn-conversation-support: in-progress
+  3-3-implement-multi-turn-conversation-support: done
   epic-3-retrospective: optional
 
   # Epic 4: PII Protection & Security
-  epic-4: backlog
-  4-1-implement-pii-tokenization-de-tokenization: backlog
+  epic-4: in-progress
+  4-1-implement-pii-tokenization-de-tokenization: in-progress
   4-2-implement-security-infrastructure: backlog
   epic-4-retrospective: optional
 

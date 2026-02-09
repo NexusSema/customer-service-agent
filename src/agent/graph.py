@@ -8,6 +8,8 @@ from src.agent.nodes.confidence_evaluator import evaluate_confidence
 from src.agent.nodes.customer_context import fetch_customer_context
 from src.agent.nodes.escalation_handler import escalate
 from src.agent.nodes.intent_classifier import classify_intent
+from src.agent.nodes.pii_detokenizer import detokenize_pii
+from src.agent.nodes.pii_tokenizer import tokenize_pii
 from src.agent.nodes.rag_retriever import retrieve_documents
 from src.agent.nodes.response_generator import generate_response
 from src.agent.state import CustomerServiceState
@@ -50,16 +52,20 @@ def build_graph(checkpointer: "AsyncPostgresSaver | None" = None) -> Any:
     # Add nodes
     graph.add_node("classify_intent", classify_intent)
     graph.add_node("fetch_customer_context", fetch_customer_context)
+    graph.add_node("tokenize_pii", tokenize_pii)
     graph.add_node("retrieve_documents", retrieve_documents)
     graph.add_node("generate_response", generate_response)
+    graph.add_node("detokenize_pii", detokenize_pii)
     graph.add_node("evaluate_confidence", evaluate_confidence)
     graph.add_node("escalate", escalate)
 
     # Add linear flow edges
     graph.add_edge("classify_intent", "fetch_customer_context")
-    graph.add_edge("fetch_customer_context", "retrieve_documents")
+    graph.add_edge("fetch_customer_context", "tokenize_pii")
+    graph.add_edge("tokenize_pii", "retrieve_documents")
     graph.add_edge("retrieve_documents", "generate_response")
-    graph.add_edge("generate_response", "evaluate_confidence")
+    graph.add_edge("generate_response", "detokenize_pii")
+    graph.add_edge("detokenize_pii", "evaluate_confidence")
 
     # Add conditional routing after confidence evaluation
     graph.add_conditional_edges("evaluate_confidence", route_after_confidence, {"escalate": "escalate", END: END})
