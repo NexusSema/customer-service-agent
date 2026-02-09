@@ -64,14 +64,14 @@ development_status:
   epic-3-retrospective: optional
 
   # Epic 4: PII Protection & Security
-  epic-4: in-progress
+  epic-4: done
   4-1-implement-pii-tokenization-de-tokenization: done
-  4-2-implement-security-infrastructure: in-progress
+  4-2-implement-security-infrastructure: done
   epic-4-retrospective: optional
 
   # Epic 5: Escalation & Human-in-the-Loop
-  epic-5: backlog
-  5-1-implement-multi-signal-confidence-evaluation: backlog
+  epic-5: in-progress
+  5-1-implement-multi-signal-confidence-evaluation: in-progress
   5-2-implement-escalation-with-full-context-preservation: backlog
   5-3-implement-configurable-escalation-triggers: backlog
   5-4-implement-graceful-degradation: backlog
