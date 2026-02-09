@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Tester - Customer Service Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2563eb;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .endpoint {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 6px;
+            border-left: 4px solid #2563eb;
+        }
+        .endpoint h2 {
+            color: #1e40af;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .method {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+        .post { background: #10b981; color: white; }
+        .get { background: #3b82f6; color: white; }
+        .delete { background: #ef4444; color: white; }
+        .path {
+            font-family: monospace;
+            color: #4b5563;
+        }
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+            margin: 10px 0;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #1d4ed8;
+        }
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .response {
+            margin-top: 15px;
+            padding: 15px;
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+        }
+        .response.show {
+            display: block;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .status.success { background: #10b981; color: white; }
+        .status.error { background: #ef4444; color: white; }
+        .input-group {
+            margin: 10px 0;
+        }
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #374151;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .info {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Customer Service Agent API Tester</h1>
+        <p class="subtitle">Test API endpoints directly without Swagger UI</p>
+
+        <div class="info">
+            <strong>Base URL:</strong> http://localhost:8000
+        </div>
+
+        <!-- Health Check -->
+        <div class="endpoint">
+            <h2><span class="method get">GET</span> <span class="path">/health</span></h2>
+            <p>Check if the API is running</p>
+            <button onclick="testHealth()">Test Health</button>
+            <div id="health-response" class="response"></div>
+        </div>
+
+        <!-- Non-streaming Query -->
+        <div class="endpoint">
+            <h2><span class="method post">POST</span> <span class="path">/api/v1/query</span></h2>
+            <p>Send a query to the agent (non-streaming)</p>
+            <div class="input-group">
+                <label>Customer ID:</label>
+                <input type="text" id="query-customer-id" value="demo-customer-001">
+            </div>
+            <div class="input-group">
+                <label>Query:</label>
+                <textarea id="query-text" placeholder="What is your return policy?">What is your return policy?</textarea>
+            </div>
+            <button onclick="testQuery()">Send Query</button>
+            <div id="query-response" class="response"></div>
+        </div>
+
+        <!-- Streaming Query -->
+        <div class="endpoint">
+            <h2><span class="method post">POST</span> <span class="path">/api/v1/query/stream</span></h2>
+            <p>Send a query with SSE streaming</p>
+            <div class="input-group">
+                <label>Customer ID:</label>
+                <input type="text" id="stream-customer-id" value="demo-customer-001">
+            </div>
+            <div class="input-group">
+                <label>Query:</label>
+                <textarea id="stream-text" placeholder="Tell me about your services">Tell me about your services</textarea>
+            </div>
+            <button onclick="testStream()">Start Streaming</button>
+            <div id="stream-response" class="response"></div>
+        </div>
+
+        <!-- Get Conversation -->
+        <div class="endpoint">
+            <h2><span class="method get">GET</span> <span class="path">/api/v1/conversation/{conversation_id}</span></h2>
+            <p>Get conversation history</p>
+            <div class="input-group">
+                <label>Conversation ID:</label>
+                <input type="text" id="conv-id" placeholder="Enter conversation ID from query response">
+            </div>
+            <button onclick="testGetConversation()">Get Conversation</button>
+            <div id="conv-response" class="response"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        function showResponse(elementId, status, data) {
+            const el = document.getElementById(elementId);
+            el.className = 'response show';
+            el.innerHTML = `<span class="status ${status === 'success' ? 'success' : 'error'}">${status.toUpperCase()}</span>\n${JSON.stringify(data, null, 2)}`;
+        }
+
+        async function testHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                showResponse('health-response', 'success', data);
+            } catch (error) {
+                showResponse('health-response', 'error', { error: error.message });
+            }
+        }
+
+        async function testQuery() {
+            const customerId = document.getElementById('query-customer-id').value;
+            const query = document.getElementById('query-text').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customer_id: customerId,
+                        query: query
+                    })
+                });
+                const data = await response.json();
+                showResponse('query-response', response.ok ? 'success' : 'error', data);
+            } catch (error) {
+                showResponse('query-response', 'error', { error: error.message });
+            }
+        }
+
+        async function testStream() {
+            const customerId = document.getElementById('stream-customer-id').value;
+            const query = document.getElementById('stream-text').value;
+            const responseEl = document.getElementById('stream-response');
+
+            responseEl.className = 'response show';
+            responseEl.innerHTML = '<span class="status success">STREAMING</span>\n';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/query/stream`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customer_id: customerId,
+                        query: query
+                    })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                let events = [];
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n\n');
+                    buffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const event = JSON.parse(line.slice(6));
+                            events.push(event);
+                            responseEl.innerHTML = '<span class="status success">STREAMING</span>\n' +
+                                JSON.stringify(events, null, 2);
+                        }
+                    }
+                }
+
+                responseEl.innerHTML = '<span class="status success">COMPLETED</span>\n' +
+                    JSON.stringify(events, null, 2);
+            } catch (error) {
+                showResponse('stream-response', 'error', { error: error.message });
+            }
+        }
+
+        async function testGetConversation() {
+            const convId = document.getElementById('conv-id').value;
+            if (!convId) {
+                showResponse('conv-response', 'error', { error: 'Please enter a conversation ID' });
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/conversation/${convId}`);
+                const data = await response.json();
+                showResponse('conv-response', response.ok ? 'success' : 'error', data);
+            } catch (error) {
+                showResponse('conv-response', 'error', { error: error.message });
+            }
+        }
+
+        // Test health on load
+        window.addEventListener('load', () => {
+            testHealth();
+        });
+    </script>
+</body>
+</html>

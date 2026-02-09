@@ -23,6 +23,10 @@ dependencies = [
     "docx2txt>=0.8",
     "beautifulsoup4>=4.12",
     "lxml>=5.0",
+    "sentence-transformers>=3.3",
+    "torch>=2.0",
+    "python-dotenv>=1.2.1",
+    "playwright>=1.58.0",
 ]
 
 [dependency-groups]

@@ -77,13 +77,21 @@ async def similarity_search(
         embeddings = get_embeddings()
         query_embedding = await embeddings.embed_query(query)
 
+        # Pad embedding to 1024 dimensions (database schema requirement)
+        # all-MiniLM-L6-v2 generates 384-dimensional embeddings
+        if len(query_embedding) < 1024:
+            query_embedding = list(query_embedding) + [0.0] * (1024 - len(query_embedding))
+
+        # Convert embedding list to PostgreSQL vector format string
+        query_embedding_str = '[' + ','.join(str(x) for x in query_embedding) + ']'
+
         # Get database connection
         pool = await get_connection_pool()
 
         async with pool.acquire() as conn:
             # Build SQL query with metadata filters
             sql_filters = []
-            params: list[Any] = [query_embedding, similarity_threshold, top_k]
+            params: list[Any] = [query_embedding_str, similarity_threshold, top_k]
 
             if division_filter:
                 sql_filters.append(f"AND division = ${len(params) + 1}")
@@ -119,7 +127,12 @@ async def similarity_search(
                 logger.info(f"No documents found above similarity threshold {similarity_threshold}")
                 return []
 
-            logger.info(f"Stage 1: Retrieved {len(rows)} candidates from vector search")
+            # Log similarity scores for debugging
+            scores = [float(row["similarity"]) for row in rows]
+            logger.info(
+                f"Stage 1: Retrieved {len(rows)} candidates from vector search "
+                f"(scores: min={min(scores):.3f}, max={max(scores):.3f}, avg={sum(scores)/len(scores):.3f})"
+            )
 
             # Convert rows to DocumentResult objects
             candidates = [
@@ -127,7 +140,7 @@ async def similarity_search(
                     id=row["id"],
                     content=row["content"],
                     similarity=float(row["similarity"]),
-                    metadata=dict(row["metadata"]) if row["metadata"] else {},
+                    metadata=row["metadata"] if row["metadata"] else {},
                     source_document=row["source_document"],
                     section=row["section"],
                     division=row["division"],

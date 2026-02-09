@@ -1,12 +1,27 @@
-"""LLM integration using AWS Bedrock Claude."""
+"""LLM integration - switches between AWS Bedrock and Local Ollama."""
 
 import json
 import logging
-from typing import Any
+from typing import Any, Protocol
 
 import boto3  # type: ignore[import-untyped]
 
+from src.config.settings import get_settings
+
 logger = logging.getLogger(__name__)
+
+
+class LLMInterface(Protocol):
+    """Protocol for LLM implementations."""
+
+    async def generate_response(
+        self,
+        query: str,
+        retrieved_documents: list[dict[str, Any]],
+        customer_id: str,
+        conversation_history: list[dict[str, str]] | None = None,
+        customer_context: dict[str, Any] | None = None,
+    ) -> dict[str, Any]: ...
 
 
 class ClaudeLLM:
@@ -205,6 +220,17 @@ Retrieved Documents:
             logger.error(f"Error calling Claude API: {e}")
             raise
 
+    async def classify(self, prompt: str) -> str:
+        """Lightweight classification call without document context.
+
+        Args:
+            prompt: Classification prompt
+
+        Returns:
+            Classification result text
+        """
+        return await self._call_claude(prompt)
+
     def _extract_citations(
         self,
         response_text: str,
@@ -239,16 +265,33 @@ Retrieved Documents:
 
 
 # Singleton instance
-_llm_instance: ClaudeLLM | None = None
+_llm_instance: LLMInterface | None = None
 
 
-def get_llm() -> ClaudeLLM:
-    """Get or create the ClaudeLLM singleton instance.
+def get_llm() -> LLMInterface:
+    """Get or create the LLM singleton instance (AWS or Local).
+
+    Returns the appropriate LLM implementation based on CS_AGENT_AI_PROVIDER:
+    - "aws": AWS Bedrock Claude
+    - "local": Local Ollama LLM
 
     Returns:
-        ClaudeLLM instance
+        LLM instance (ClaudeLLM or LocalLLM)
     """
     global _llm_instance
     if _llm_instance is None:
-        _llm_instance = ClaudeLLM()
+        settings = get_settings()
+
+        if settings.ai_provider == "local":
+            from src.integrations.local_llm import LocalLLM
+
+            _llm_instance = LocalLLM(
+                model_name=settings.local_llm_model,
+                ollama_url=settings.ollama_url,
+            )
+            logger.info(f"Using Local LLM: {settings.local_llm_model}")
+        else:
+            _llm_instance = ClaudeLLM(model_id=settings.bedrock_model_id)
+            logger.info(f"Using AWS Bedrock: {settings.bedrock_model_id}")
+
     return _llm_instance

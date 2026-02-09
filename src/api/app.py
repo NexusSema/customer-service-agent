@@ -23,19 +23,24 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("Starting Customer Service Agent API...")
 
     # Initialize checkpointer and setup database
-    checkpointer = await get_checkpointer()
-    logger.info("PostgreSQL checkpointer initialized")
+    try:
+        checkpointer = await get_checkpointer()
+        logger.info("PostgreSQL checkpointer initialized")
 
-    # Rebuild graph with checkpointer
-    from src.agent.graph import build_graph
-    from src.api import routes
+        # Rebuild graph with checkpointer
+        from src.agent.graph import build_graph
+        from src.api import routes
 
-    routes.customer_service_graph = build_graph(checkpointer)
-    logger.info("Graph compiled with checkpointer")
+        routes.customer_service_graph = build_graph(checkpointer)
+        logger.info("Graph compiled with checkpointer")
 
-    # Start background cleanup task
-    cleanup_task = asyncio.create_task(start_cleanup_task(interval_minutes=10, ttl_minutes=30))
-    logger.info("Background cleanup task started")
+        # Start background cleanup task
+        cleanup_task = asyncio.create_task(start_cleanup_task(interval_minutes=10, ttl_minutes=30))
+        logger.info("Background cleanup task started")
+    except Exception as e:
+        logger.warning(f"Checkpointer initialization failed: {e}")
+        logger.warning("Starting API without checkpointer (queries will fail, but health check will work)")
+        # Don't fail startup - allow API to start for testing
 
     yield
 

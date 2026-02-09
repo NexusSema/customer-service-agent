@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 # Global connection pool and checkpointer instance
 _pool: asyncpg.Pool | None = None
 _checkpointer: AsyncPostgresSaver | None = None
+_conn_context = None
 
 
 async def get_connection_pool() -> asyncpg.Pool:
@@ -42,11 +43,12 @@ async def get_checkpointer() -> AsyncPostgresSaver:
     Returns:
         AsyncPostgresSaver instance
     """
-    global _checkpointer
+    global _checkpointer, _conn_context
     if _checkpointer is None:
-        pool = await get_connection_pool()
-        _checkpointer = AsyncPostgresSaver(pool)
-        # Setup creates checkpoint tables if they don't exist
+        settings = get_settings()
+        # Create and enter the context manager, keep it open
+        _conn_context = AsyncPostgresSaver.from_conn_string(settings.database_url)
+        _checkpointer = await _conn_context.__aenter__()
         await _checkpointer.setup()
         logger.info("LangGraph PostgreSQL checkpointer initialized")
     return _checkpointer
@@ -129,8 +131,13 @@ async def get_conversation_state(conversation_id: str) -> dict[str, Any] | None:
 
 async def close_connections() -> None:
     """Close database connections on shutdown."""
-    global _pool, _checkpointer
-    if _checkpointer is not None:
+    global _pool, _checkpointer, _conn_context
+    if _conn_context is not None:
+        try:
+            await _conn_context.__aexit__(None, None, None)
+        except Exception as e:
+            logger.error(f"Error closing checkpointer context: {e}")
+        _conn_context = None
         _checkpointer = None
     if _pool is not None:
         await _pool.close()

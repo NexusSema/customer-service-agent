@@ -31,7 +31,7 @@ async def classify_intent(state: CustomerServiceState) -> CustomerServiceState:
 
         # Call LLM for classification
         llm = get_llm()
-        response_text = await llm._call_claude(prompt)
+        response_text = await llm.classify(prompt)
 
         # Parse intent from response
         intent = _parse_intent(response_text)

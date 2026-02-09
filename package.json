@@ -1,0 +1,28 @@
+{
+  "name": "customer-service-agent",
+  "version": "0.1.0",
+  "description": "LangGraph-orchestrated conversational AI agent with MCP browser automation",
+  "private": true,
+  "scripts": {
+    "install-playwright": "npx playwright install",
+    "install-browsers": "npx playwright install chromium firefox webkit",
+    "test-mcp-playwright": "npx -y @executeautomation/playwright-mcp-server",
+    "test-mcp-seon": "npx -y @seontechnologies/playwright-utils",
+    "playwright-version": "npx playwright --version"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "@seontechnologies/playwright-utils": "^3.13.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "ai",
+    "langraph",
+    "rag",
+    "customer-service",
+    "mcp",
+    "playwright"
+  ]
+}

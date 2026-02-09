@@ -26,9 +26,9 @@ async def retrieve_documents(state: CustomerServiceState) -> CustomerServiceStat
         intent = state.get("intent", "")
 
         # Perform vector similarity search with two-stage retrieval
-        # top_k=20 candidates, re-ranked to top_n=5, similarity threshold 0.75
+        # top_k=20 candidates, re-ranked to top_n=5, similarity threshold 0.3 (lowered for debugging)
         results = await similarity_search(
-            query=query, top_k=20, top_n=5, similarity_threshold=0.75
+            query=query, top_k=20, top_n=5, similarity_threshold=0.3
         )
 
         if not results:

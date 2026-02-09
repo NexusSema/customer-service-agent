@@ -41,8 +41,21 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # HSTS: Force HTTPS for 1 year (31536000 seconds)
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
-        # CSP: Restrict resource loading to same origin
-        csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+        # CSP: Allow Swagger UI and ReDoc to work (relaxed for docs endpoints)
+        path = request.url.path
+        if path in ["/docs", "/redoc", "/openapi.json"]:
+            # Relaxed CSP for API documentation
+            csp = (
+                "default-src 'self'; "
+                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "img-src 'self' data: https://fastapi.tiangolo.com; "
+                "font-src 'self' https://cdn.jsdelivr.net"
+            )
+        else:
+            # Strict CSP for API endpoints
+            csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+
         response.headers["Content-Security-Policy"] = csp
 
         return response
