@@ -33,6 +33,8 @@ def mock_llm_response():
         }
         mock_llm = MagicMock()
         mock_llm.generate_response = AsyncMock(return_value=mock_result)
+        # Mock _call_claude for intent classification
+        mock_llm._call_claude = AsyncMock(return_value="product_inquiry")
         return mock_llm
     return _mock_llm
 
@@ -74,6 +76,7 @@ async def test_graph_execution_basic(mock_llm_response):
     with (
         patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
         patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response()),
+        patch("src.agent.nodes.intent_classifier.get_llm", return_value=mock_llm_response()),
     ):
         # Invoke graph
         result = await customer_service_graph.ainvoke(initial_state)
@@ -123,6 +126,7 @@ async def test_graph_high_confidence_no_escalation(mock_llm_response):
     with (
         patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
         patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response(0.92)),
+        patch("src.agent.nodes.intent_classifier.get_llm", return_value=mock_llm_response(0.92)),
     ):
         result = await customer_service_graph.ainvoke(initial_state)
 
@@ -167,6 +171,7 @@ async def test_graph_low_confidence_escalation(mock_llm_response):
     with (
         patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
         patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm_response(0.60)),
+        patch("src.agent.nodes.intent_classifier.get_llm", return_value=mock_llm_response(0.60)),
     ):
         result = await customer_service_graph.ainvoke(initial_state)
 

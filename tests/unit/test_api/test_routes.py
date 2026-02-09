@@ -49,10 +49,12 @@ def mock_similarity_search():
 
     mock_llm = MagicMock()
     mock_llm.generate_response = AsyncMock(return_value=mock_llm_result)
+    mock_llm._call_claude = AsyncMock(return_value="product_inquiry")
 
     with (
         patch("src.agent.nodes.rag_retriever.similarity_search", new_callable=AsyncMock, return_value=mock_docs),
         patch("src.agent.nodes.response_generator.get_llm", return_value=mock_llm),
+        patch("src.agent.nodes.intent_classifier.get_llm", return_value=mock_llm),
     ):
         yield
 
