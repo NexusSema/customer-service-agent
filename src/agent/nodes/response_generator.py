@@ -7,6 +7,32 @@ from src.integrations.llm import get_llm
 
 logger = logging.getLogger(__name__)
 
+# Context window management: max turns to include in history
+MAX_CONVERSATION_TURNS = 5
+
+
+def _build_conversation_history(state: CustomerServiceState) -> list[dict[str, str]]:
+    """Build conversation history from state for LLM context.
+
+    For now, returns empty list. In full implementation, this would:
+    1. Query checkpointer to get previous states for this conversation
+    2. Extract query/response pairs from each state
+    3. Format as list of {"role": "user/assistant", "content": "..."}
+    4. Limit to MAX_CONVERSATION_TURNS to manage context window
+
+    Args:
+        state: Current agent state
+
+    Returns:
+        List of conversation messages (currently empty)
+
+    Note:
+        TODO: Implement full checkpoint history retrieval in future enhancement
+    """
+    # Simple implementation: no history for now
+    # Full implementation would query checkpointer using conversation_id
+    return []
+
 
 async def generate_response(state: CustomerServiceState) -> CustomerServiceState:
     """Generate RAG-grounded response using LLM with retrieved documents.
@@ -39,12 +65,15 @@ async def generate_response(state: CustomerServiceState) -> CustomerServiceState
         # Get LLM instance
         llm = get_llm()
 
+        # Build conversation history for multi-turn support
+        conversation_history = _build_conversation_history(state)
+
         # Generate response using Claude with retrieved context and customer context
         result = await llm.generate_response(
             query=query,
             retrieved_documents=retrieved_documents,
             customer_id=customer_id,
-            conversation_history=None,  # TODO: Add conversation history support in Story 3.3
+            conversation_history=conversation_history,
             customer_context=customer_context,
         )
 
