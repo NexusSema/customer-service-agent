@@ -70,11 +70,11 @@ development_status:
   epic-4-retrospective: optional
 
   # Epic 5: Escalation & Human-in-the-Loop
-  epic-5: in-progress
+  epic-5: done
   5-1-implement-multi-signal-confidence-evaluation: done
   5-2-implement-escalation-with-full-context-preservation: done
-  5-3-implement-configurable-escalation-triggers: in-progress
-  5-4-implement-graceful-degradation: backlog
+  5-3-implement-configurable-escalation-triggers: done
+  5-4-implement-graceful-degradation: done
   epic-5-retrospective: optional
 
   # Epic 6: Audit Trail & Compliance
