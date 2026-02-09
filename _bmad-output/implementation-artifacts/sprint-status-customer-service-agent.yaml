@@ -41,11 +41,11 @@ story_location: _bmad-output/implementation-artifacts
 
 development_status:
   # Epic 1: Project Foundation & Agent Skeleton
-  epic-1: in-progress
+  epic-1: done
   1-1-initialize-project-structure-and-dependencies: done
   1-2-implement-langgraph-stategraph-skeleton: done
   1-3-implement-fastapi-http-layer: done
-  1-4-implement-conversation-state-persistence: backlog
+  1-4-implement-conversation-state-persistence: done
   epic-1-retrospective: optional
 
   # Epic 2: Knowledge Retrieval & RAG Pipeline

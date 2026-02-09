@@ -1,5 +1,7 @@
 """Pydantic request/response models - API contracts."""
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -80,3 +82,27 @@ class HealthResponse(BaseModel):
     status: str = Field(..., description="Health status")
 
     model_config = ConfigDict(json_schema_extra={"example": {"status": "healthy"}})
+
+
+class ConversationStateResponse(BaseModel):
+    """Conversation state response."""
+
+    conversation_id: str = Field(..., description="Conversation identifier")
+    state: dict[str, Any] = Field(..., description="Current conversation state")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "conversation_id": "conv-123",
+                "state": {
+                    "customer_id": "cust-123",
+                    "conversation_id": "conv-123",
+                    "query": "What are the rates?",
+                    "intent": "product_inquiry",
+                    "response": "Here are the current rates...",
+                    "confidence": 0.92,
+                    "escalated": False,
+                },
+            }
+        }
+    )

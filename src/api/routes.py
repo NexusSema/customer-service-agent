@@ -10,7 +10,10 @@ from fastapi.responses import StreamingResponse
 
 from src.agent.graph import customer_service_graph
 from src.agent.state import CustomerServiceState
-from src.api.models import Citation, HealthResponse, QueryRequest, QueryResponse
+from src.api.models import Citation, ConversationStateResponse, HealthResponse, QueryRequest, QueryResponse
+from src.storage.checkpointer import get_conversation_state
+
+__all__ = ["router", "customer_service_graph"]
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +54,9 @@ async def query_agent(request: QueryRequest) -> QueryResponse:
             "audit_entry": {},
         }
 
-        # Invoke graph
-        result = await customer_service_graph.ainvoke(initial_state)  # type: ignore[arg-type]
+        # Invoke graph with checkpointing config
+        config = {"configurable": {"thread_id": conversation_id}}
+        result = await customer_service_graph.ainvoke(initial_state, config)
 
         # Map to response model
         citations = [
@@ -111,8 +115,9 @@ async def generate_sse_stream(request: QueryRequest) -> AsyncGenerator[str, None
             "audit_entry": {},
         }
 
-        # Invoke graph (placeholder: stream words from response)
-        result = await customer_service_graph.ainvoke(initial_state)  # type: ignore[arg-type]
+        # Invoke graph with checkpointing config (placeholder: stream words from response)
+        config = {"configurable": {"thread_id": conversation_id}}
+        result = await customer_service_graph.ainvoke(initial_state, config)
 
         # Stream response word by word (placeholder for real streaming)
         words = result["response"].split()
@@ -141,6 +146,27 @@ async def query_agent_stream(request: QueryRequest) -> StreamingResponse:
         StreamingResponse with SSE events
     """
     return StreamingResponse(generate_sse_stream(request), media_type="text/event-stream")
+
+
+@router.get("/api/v1/conversation/{conversation_id}", response_model=ConversationStateResponse)
+async def get_conversation(conversation_id: str) -> ConversationStateResponse:
+    """Retrieve the current state of a conversation.
+
+    Args:
+        conversation_id: Conversation identifier
+
+    Returns:
+        ConversationStateResponse with current state
+
+    Raises:
+        HTTPException: If conversation not found
+    """
+    state = await get_conversation_state(conversation_id)
+
+    if state is None:
+        raise HTTPException(status_code=404, detail=f"Conversation {conversation_id} not found")
+
+    return ConversationStateResponse(conversation_id=conversation_id, state=state)
 
 
 @router.get("/health", response_model=HealthResponse)
